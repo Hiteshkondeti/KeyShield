@@ -1,0 +1,7 @@
+streamlit>=1.37
+cryptography
+argon2-cffi
+scikit-learn
+numpy
+pandas
+google-genai
