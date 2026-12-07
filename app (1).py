@@ -53,6 +53,24 @@ if 'user' not in st.session_state:
   log(e,'Login success' if ok else 'Login failure')
   if ok: st.session_state.user=e; st.rerun()
   else: st.error('Invalid credentials')
+ with st.expander('Forgot password?'):
+  with st.form('admin_recovery', clear_on_submit=True):
+   re=st.text_input('Registered administrator username/email')
+   secret=st.text_input('Master key for recovery',type='password')
+   newpw=st.text_input('New password (12+ characters)',type='password')
+   confirm=st.text_input('Confirm new password',type='password')
+   submitted=st.form_submit_button('Reset administrator password')
+  if submitted:
+   authorized=hmac.compare_digest(secret.encode('utf-8'),master.hex().encode('ascii'))
+   if not authorized or len(newpw)<12 or newpw!=confirm:
+    st.error('Check master key and matching passwords (12+ characters).')
+   else:
+    result=db.execute('UPDATE users SET pw=? WHERE email=? AND role=?',(ph.hash(newpw),re.strip(),'Admin'))
+    db.commit()
+    if result.rowcount==1:
+     log(re.strip(),'Administrator password reset')
+     st.success('Password reset successful. Log in above with your new password.')
+    else: st.error('No administrator account matches that username.')
  st.stop()
 u=st.session_state.user; roles=query('SELECT role FROM users WHERE email=?',(u,)); role=roles[0][0]; privileged=role in ('Admin','Security Officer')
 if st.sidebar.button('Logout'): del st.session_state.user; st.rerun()
